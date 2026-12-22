@@ -14,7 +14,7 @@ use indicatif::{ProgressBar, ProgressStyle};
 fn cli_command() -> Command {
     let command = Command::new("anib")
         .version(env!("CARGO_PKG_VERSION"))
-        .about("Alignment-based ANI with in-process LOSAT blastn searches")
+        .about("Alignment-based ANI with in-process LOSAT nucleotide searches")
         .arg(
             Arg::new("query")
                 .short('q')
@@ -133,6 +133,12 @@ fn cli_command() -> Command {
                 .short('N')
                 .long("nocorrection")
                 .help("Disable the Enveomics identity correction")
+                .action(ArgAction::SetTrue),
+        )
+        .arg(
+            Arg::new("blastn")
+                .long("blastn")
+                .help("Use the sensitive blastn task instead of the default megablast task")
                 .action(ArgAction::SetTrue),
         )
         .arg(
@@ -362,6 +368,7 @@ fn main() -> Result<()> {
     let min_identity = *m.get_one::<f64>("min-identity").unwrap();
     let min_hits = *m.get_one::<usize>("min-hits").unwrap();
     let no_correction = m.get_flag("no-correction");
+    let blastn = m.get_flag("blastn");
     let min_actg = *m.get_one::<f64>("min-actg").unwrap();
     let threads = m
         .get_one::<usize>("threads")
@@ -383,6 +390,7 @@ fn main() -> Result<()> {
         min_hits,
         correct_identity: !no_correction,
         min_actg,
+        blastn,
     };
     config.validate()?;
 

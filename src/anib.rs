@@ -15,6 +15,7 @@ pub struct AniConfig {
     pub min_hits: usize,
     pub correct_identity: bool,
     pub min_actg: f64,
+    pub blastn: bool,
 }
 
 impl Default for AniConfig {
@@ -27,6 +28,7 @@ impl Default for AniConfig {
             min_hits: 50,
             correct_identity: true,
             min_actg: 0.95,
+            blastn: false,
         }
     }
 }
@@ -363,20 +365,12 @@ fn run_search(
     threads: usize,
     query_name: &str,
     subject_name: &str,
+    blastn: bool,
 ) -> Result<Vec<u8>> {
     let query = read_fasta(Program::Blastn, Role::Query, query_fasta)?;
     let subject = read_fasta(Program::Blastn, Role::Subject, subject_fasta)?;
     let threads = threads.to_string();
-    let options = [
-        "-task",
-        "blastn",
-        "-dust",
-        "no",
-        "-max_target_seqs",
-        "1",
-        "-num_threads",
-        threads.as_str(),
-    ];
+    let options = search_options(threads.as_str(), blastn);
     let search = validate(Program::Blastn, &options)?;
     let inputs = Inputs::new(&query, &subject).named(query_name, subject_name);
     let outcome = run_collect(&search, inputs, &["6"])?;
@@ -384,6 +378,22 @@ fn run_search(
         std::io::stderr().write_all(&outcome.diagnostics)?;
     }
     Ok(outcome.reports[0].bytes.clone())
+}
+
+fn search_options(threads: &str, blastn: bool) -> Vec<&str> {
+    let mut options = Vec::with_capacity(if blastn { 8 } else { 6 });
+    if blastn {
+        options.extend(["-task", "blastn"]);
+    }
+    options.extend([
+        "-dust",
+        "no",
+        "-max_target_seqs",
+        "1",
+        "-num_threads",
+        threads,
+    ]);
+    options
 }
 
 fn alignment_interval(fragment: &FragmentMeta, start: usize, end: usize) -> (usize, usize) {
@@ -471,6 +481,7 @@ pub fn compare_pair(
         threads,
         &query_name,
         &reference_name,
+        config.blastn,
     )?;
     let direction1 = parse_direction(&report1, query_fragments.count(), config)?;
     let report2 = run_search(
@@ -479,6 +490,7 @@ pub fn compare_pair(
         threads,
         &reference_name,
         &query_name,
+        config.blastn,
     )?;
     let direction2 = parse_direction(&report2, reference_fragments.count(), config)?;
 
@@ -694,5 +706,14 @@ mod tests {
             global_start: 100,
         };
         assert_eq!(alignment_interval(&fragment, 900, 101), (1000, 200));
+    }
+
+    #[test]
+    fn blastn_task_is_opt_in() {
+        let default_options = search_options("4", false);
+        assert!(!default_options.contains(&"-task"));
+
+        let blastn_options = search_options("4", true);
+        assert_eq!(&blastn_options[..2], &["-task", "blastn"]);
     }
 }

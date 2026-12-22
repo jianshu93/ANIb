@@ -4,14 +4,14 @@
 Enveomics `ani.rb` (also called standard BLAST-ANI). It embeds
 [LOSAT](https://github.com/satoshikawato/LOSAT) as a Rust library, so ANI
 calculation does not launch `makeblastdb` or `blastn` processes and does not
-require an external BLAST installation. On the validated 97.55% ANI pair below,
-the in-process implementation is 2.18-fold faster than Enveomics `ani.rb` with
-NCBI BLAST+ configured for the same sensitive `blastn` search.
+require an external BLAST installation. On the validated genome pair below,
+the default in-process implementation is 13.7-fold faster than unmodified
+Enveomics `ani.rb` with BLAST+ megablast while producing an identical result.
 
 The default calculation matches the Enveomics settings:
 
 - overlapping 1,000-bp fragments at 200-bp steps;
-- sensitive `blastn` searches in both directions with dust masking disabled;
+- default BLAST+ `megablast` searches in both directions with dust masking disabled;
 - one best passing hit per fragment;
 - minimum alignment length 700 bp and identity 70%;
 - reciprocal best fragment matches;
@@ -38,6 +38,12 @@ Single pair:
 
 ```bash
 anib -q query.fna.gz -r reference.fna.gz -t 12 -o ani.tsv -T ani.legacy.tsv
+```
+
+Use the more sensitive BLASTN task instead of the default `megablast` task:
+
+```bash
+anib -q query.fna.gz -r reference.fna.gz --blastn -t 12 -o ani.blastn.tsv
 ```
 
 Rectangular query-by-reference comparison:
@@ -96,22 +102,34 @@ PDF files are generated from SVG and remain vector graphics.
 
 ## Validation
 
-On a real *Faecalibacterium* genome pair with BLAST-ANI near 97.55%, Enveomics
-`ani.rb` with NCBI BLAST+, Enveomics `ani.rb` with LOSAT, and this in-process
-implementation all reported ANI `97.548351`, SD `2.917419`, 11,334 reciprocal
-fragments, and 14,683 fragments in the smaller genome. The NCBI BLAST+ and Rust
-reciprocal-alignment tables were byte-identical, including the header.
+Validation used a real *Faecalibacterium* genome pair, overlapping 1,000-bp
+fragments at 200-bp steps, 12 threads, and the same decompressed FASTA inputs.
+Times are medians of three macOS runs.
 
-The table reports median wall time over three 12-thread macOS runs on the same
-decompressed FASTA inputs. NCBI BLAST+ was explicitly run with `-task blastn`;
-all methods used overlapping 1,000-bp fragments at 200-bp steps.
+### Default megablast
 
-| Implementation | Median wall time | ANI | Reciprocal fragments | Speedup vs NCBI BLAST+ |
-|---|---:|---:|---:|---:|
-| Enveomics `ani.rb` + NCBI BLAST+ 2.17.0 (`-task blastn`) | 18.99 s | 97.548351 | 11,334 | 1.00x |
-| Enveomics `ani.rb` + LOSAT 0.2.0 | 14.35 s | 97.548351 | 11,334 | 1.32x |
-| In-process Rust ANIb + LOSAT 0.2.0 | 8.71 s | 97.548351 | 11,334 | 2.18x |
+The Rust default and unmodified Enveomics `ani.rb` produced byte-identical
+four-column result files: ANI `97.700933`, SD `2.481436`, 11,190 reciprocal
+fragments, and 14,683 fragments in the smaller genome.
 
-The comparison deliberately excludes non-overlapping-fragment estimators: it
-benchmarks the same standard, overlapping BLAST-ANI calculation in all three
-implementations.
+| Implementation | Median wall time | Speedup vs NCBI BLAST+ |
+|---|---:|---:|
+| Enveomics `ani.rb` + NCBI BLAST+ 2.17.0 (default megablast) | 9.86 s | 1.00x |
+| In-process Rust ANIb + LOSAT 0.2.0 (default megablast) | 0.72 s | 13.7x |
+
+### Sensitive blastn
+
+With the sensitive task selected, all implementations reported ANI
+`97.548351`, SD `2.917419`, 11,334 reciprocal fragments, and 14,683 fragments
+in the smaller genome. The NCBI BLAST+ and Rust reciprocal-alignment tables
+were byte-identical, including the header.
+
+| Implementation | Median wall time | Speedup vs NCBI BLAST+ |
+|---|---:|---:|
+| Enveomics `ani.rb` + NCBI BLAST+ 2.17.0 (`-task blastn`) | 18.99 s | 1.00x |
+| Enveomics `ani.rb` + LOSAT 0.2.0 (`-task blastn`) | 14.35 s | 1.32x |
+| In-process Rust ANIb + LOSAT 0.2.0 (`--blastn`) | 8.71 s | 2.18x |
+
+These comparisons deliberately exclude non-overlapping-fragment estimators:
+each table benchmarks the same standard, overlapping BLAST-ANI calculation and
+search task across implementations.

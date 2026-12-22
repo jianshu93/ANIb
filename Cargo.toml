@@ -1,0 +1,33 @@
+[package]
+name = "anib"
+version = "0.1.0"
+edition = "2024"
+default-run = "anib"
+repository = "https://github.com/jianshu93/ANIb"
+license = "MIT"
+description = "Alignment-based ANI with in-process LOSAT searches"
+
+[features]
+default = []
+visual = ["dep:plotters", "dep:svg2pdf"]
+
+[dependencies]
+anyhow = "1.0"
+clap = "4.5"
+flate2 = { version = "1.1", default-features = false, features = ["zlib-rs", "runtime_detection"] }
+indicatif = "0.18"
+losat = "0.2"
+num_cpus = "1"
+plotters = { version = "0.3.7", default-features = false, features = ["svg_backend", "line_series", "point_series", "full_palette"], optional = true }
+svg2pdf = { version = "0.13.0", default-features = false, features = ["text"], optional = true }
+
+[dev-dependencies]
+tempfile = "3.23"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+
+[[bin]]
+name = "anib"
+path = "src/main.rs"

@@ -105,6 +105,21 @@ validated *Faecalibacterium* genome pair (ANI `97.700933`):
 
 ![ANIb default-megablast homology map and fragment identities](docs/anib_default_visualization.png)
 
+The three standalone visualization outputs from the same comparison are shown
+below.
+
+**Positional homology map**
+
+![ANIb positional homology map](docs/anib_default_map.png)
+
+**Fragment-identity profile**
+
+![ANIb fragment identity profile](docs/anib_default_identity.png)
+
+**Conserved-region ribbon map**
+
+![ANIb conserved-region ribbon homology map](docs/anib_default_conserved.png)
+
 ## Validation
 
 Validation used a real *Faecalibacterium* genome pair, overlapping 1,000-bp

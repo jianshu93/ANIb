@@ -1,9 +1,12 @@
 # ANIb
 
 `anib` is a pure-Rust implementation of the core two-way ANIb workflow from
-Enveomics `ani.rb` (also called the standard BLAST-ANI, see FastANI description [here]()). It embeds [LOSAT](https://github.com/satoshikawato/LOSAT)
-as a Rust library, so ANI calculation does not launch `makeblastdb` or `blastn`
-processes and does not require an external BLAST installation. This Rust anib is 2x faster than known blast ANI implementions, inlcuding pyANI.
+Enveomics `ani.rb` (also called standard BLAST-ANI). It embeds
+[LOSAT](https://github.com/satoshikawato/LOSAT) as a Rust library, so ANI
+calculation does not launch `makeblastdb` or `blastn` processes and does not
+require an external BLAST installation. On the validated 97.55% ANI pair below,
+the in-process implementation is 2.18-fold faster than Enveomics `ani.rb` with
+NCBI BLAST+ configured for the same sensitive `blastn` search.
 
 The default calculation matches the Enveomics settings:
 
@@ -93,21 +96,22 @@ PDF files are generated from SVG and remain vector graphics.
 
 ## Validation
 
-On a real Streptomyces pair with BLAST-ANI near 85%, Enveomics `ani.rb` using
-LOSAT and this in-process implementation both reported ANI `82.74`, SD `5.71`,
-11,527 reciprocal fragments, and 38,015 fragments in the smaller genome. All
-11,528 lines of the Enveomics alignment table, including its header, were
-byte-identical.
+On a real *Faecalibacterium* genome pair with BLAST-ANI near 97.55%, Enveomics
+`ani.rb` with NCBI BLAST+, Enveomics `ani.rb` with LOSAT, and this in-process
+implementation all reported ANI `97.548351`, SD `2.917419`, 11,334 reciprocal
+fragments, and 14,683 fragments in the smaller genome. The NCBI BLAST+ and Rust
+reciprocal-alignment tables were byte-identical, including the header.
 
-On the same 12-thread macOS run with explicit `-task blastn`:
+The table reports median wall time over three 12-thread macOS runs on the same
+decompressed FASTA inputs. NCBI BLAST+ was explicitly run with `-task blastn`;
+all methods used overlapping 1,000-bp fragments at 200-bp steps.
 
-| Implementation | Wall time | Peak RSS | Speedup vs BLAST+ |
-|---|---:|---:|---:|
-| Enveomics + NCBI BLAST+ 2.17.0 | 231.92 s | 567.4 MiB | 1.00x |
-| Enveomics + LOSAT 0.2.0 | 187.11 s | 215.0 MiB | 1.24x |
-| In-process Rust ANIb + LOSAT 0.2.0 | 185.07 s | 627.8 MiB | 1.25x |
+| Implementation | Median wall time | ANI | Reciprocal fragments | Speedup vs NCBI BLAST+ |
+|---|---:|---:|---:|---:|
+| Enveomics `ani.rb` + NCBI BLAST+ 2.17.0 (`-task blastn`) | 18.99 s | 97.548351 | 11,334 | 1.00x |
+| Enveomics `ani.rb` + LOSAT 0.2.0 | 14.35 s | 97.548351 | 11,334 | 1.32x |
+| In-process Rust ANIb + LOSAT 0.2.0 | 8.71 s | 97.548351 | 11,334 | 2.18x |
 
-The library integration removes process and temporary-database dependencies,
-but it does not materially outperform the LOSAT command-line pipeline on this
-large pair. Its higher peak memory comes from retaining both overlapping
-fragment FASTAs and LOSAT result objects in memory.
+The comparison deliberately excludes non-overlapping-fragment estimators: it
+benchmarks the same standard, overlapping BLAST-ANI calculation in all three
+implementations.

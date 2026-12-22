@@ -100,6 +100,11 @@ This writes:
 
 PDF files are generated from SVG and remain vector graphics.
 
+The following example was generated in the default megablast mode for the
+validated *Faecalibacterium* genome pair (ANI `97.700933`):
+
+![ANIb default-megablast homology map and fragment identities](docs/anib_default_visualization.png)
+
 ## Validation
 
 Validation used a real *Faecalibacterium* genome pair, overlapping 1,000-bp
